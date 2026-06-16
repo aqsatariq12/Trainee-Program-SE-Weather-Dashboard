@@ -6,32 +6,632 @@
     <title>Weather Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  </head>
-  <body class="bg-gray-900 text-white">
-    <div class="flex justify-between p-4">
-      <input
-        id="searchInput"
-        class="p-2 rounded text-black w-1/3"
-        placeholder="Search City..."
-      />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        font-family: "Inter", sans-serif;
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #dce3f0;
+        min-height: 100vh;
+      }
 
-      <button id="geoBtn">Use My Location</button>
-      <button id="darkToggle">🌙</button>
+      /* Dark mode */
+      body.dark {
+        background: #0f172a;
+      }
+      body.dark .main-panel {
+        background: #1e293b;
+      }
+      body.dark .right-panel {
+        background: #1e293b;
+      }
+      body.dark .forecast-card {
+        background: #334155;
+        border-color: #475569;
+      }
+      body.dark .forecast-card.active {
+        background: #3b82f6;
+      }
+      body.dark .stat-card {
+        background: #334155;
+      }
+      body.dark .section-card {
+        background: #334155;
+        border-color: #475569;
+      }
+      body.dark .sidebar {
+        background: #1e293b;
+      }
+      body.dark .text-gray-500 {
+        color: #94a3b8 !important;
+      }
+      body.dark .text-gray-600 {
+        color: #cbd5e1 !important;
+      }
+      body.dark .text-gray-700 {
+        color: #e2e8f0 !important;
+      }
+
+      body.dark .aqi-pill> .text-gray-700 {
+        color: #464444 !important;
+      }
+
+      body.dark .text-gray-800 {
+        color: #f1f5f9 !important;
+      }
+      body.dark .bg-white {
+        background: #334155 !important;
+      }
+      body.dark .border-gray-100 {
+        border-color: #475569 !important;
+      }
+      body.dark #searchInput {
+        background: #334155;
+        color: #f1f5f9;
+        border-color: #475569;
+      }
+      body.dark #searchInput::placeholder {
+        color: #94a3b8;
+      }
+
+      .layout {
+        display: flex;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        width: 64px;
+        background: white;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 24px 0;
+        gap: 8px;
+        box-shadow: 2px 0 12px rgba(0, 0, 0, 0.06);
+        z-index: 10;
+        flex-shrink: 0;
+      }
+      .sidebar-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        color: #94a3b8;
+        font-size: 18px;
+      }
+      .sidebar-icon:hover,
+      .sidebar-icon.active {
+        background: #eff6ff;
+        color: #3b82f6;
+      }
+      .sidebar-icon.active {
+        background: #3b82f6;
+        color: white;
+      }
+
+      /* Main panel */
+      .main-panel {
+        flex: 1;
+        background: #f0f4fb;
+        overflow-y: auto;
+        padding: 28px 24px;
+      }
+
+      /* Right panel */
+      .right-panel {
+        width: 320px;
+        background: white;
+        overflow-y: auto;
+        padding: 20px 18px;
+        box-shadow: -2px 0 12px rgba(0, 0, 0, 0.06);
+        flex-shrink: 0;
+      }
+
+      /* Forecast cards */
+      .forecast-card {
+        background: white;
+        border: 1.5px solid #e8edf5;
+        border-radius: 16px;
+        padding: 14px 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.2s;
+        min-width: 80px;
+        flex: 1;
+      }
+      .forecast-card:hover {
+        border-color: #3b82f6;
+        transform: translateY(-2px);
+      }
+      .forecast-card.active {
+        background: #3b82f6;
+        border-color: #3b82f6;
+        color: white;
+      }
+      .forecast-card.active .fc-day,
+      .forecast-card.active .fc-temp,
+      .forecast-card.active .fc-label {
+        color: white !important;
+      }
+
+      /* Stat cards */
+      .stat-card {
+        background: white;
+        border-radius: 16px;
+        padding: 16px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      }
+
+      /* Section cards */
+      .section-card {
+        background: white;
+        border-radius: 18px;
+        padding: 18px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        border: 1px solid #f0f4f8;
+      }
+
+      /* Main weather card (right panel) */
+      .weather-hero {
+        background: linear-gradient(
+          135deg,
+          #5b9cf6 0%,
+          #3b82f6 60%,
+          #2563eb 100%
+        );
+        border-radius: 20px;
+        padding: 22px 20px;
+        color: white;
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 14px;
+      }
+      .weather-hero::before {
+        content: "";
+        position: absolute;
+        top: -30px;
+        right: -30px;
+        width: 120px;
+        height: 120px;
+        background: rgba(255, 200, 0, 0.6);
+        border-radius: 50%;
+        filter: blur(2px);
+      }
+
+      .city-card-pink {
+        background: linear-gradient(135deg, #f472b6, #ec4899);
+        border-radius: 16px;
+        padding: 16px 18px;
+        color: white;
+        margin-bottom: 10px;
+      }
+      .city-card-orange {
+        background: linear-gradient(135deg, #fbbf24, #f59e0b);
+        border-radius: 16px;
+        padding: 16px 18px;
+        color: white;
+      }
+
+      /* Search input */
+      #searchInput {
+        border: 1.5px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 9px 40px;
+        outline: none;
+        font-size: 14px;
+        width: 100%;
+        background: #f8fafc;
+        transition: border 0.2s;
+      }
+      #searchInput:focus {
+        border-color: #3b82f6;
+        background: white;
+      }
+
+      /* Toast */
+      #toastContainer {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 999;
+      }
+      .toast {
+        padding: 10px 18px;
+        border-radius: 10px;
+        color: white;
+        margin-top: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+        animation: slideIn 0.3s ease;
+      }
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateX(40px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      /* Chart container */
+      .chart-wrap {
+        position: relative;
+        height: 160px;
+      }
+
+      /* Loading skeleton */
+      .skeleton {
+        background: linear-gradient(
+          90deg,
+          #e2e8f0 25%,
+          #f0f4fb 50%,
+          #e2e8f0 75%
+        );
+        background-size: 200% 100%;
+        animation: shimmer 1.5s infinite;
+        border-radius: 8px;
+      }
+      @keyframes shimmer {
+        0% {
+          background-position: 200% 0;
+        }
+        100% {
+          background-position: -200% 0;
+        }
+      }
+
+      /* Sunrise/Sunset row */
+      .sun-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid #f0f4f8;
+      }
+      .sun-row:last-child {
+        border-bottom: none;
+      }
+
+      /* AQI pills */
+      .aqi-pill {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+
+      /* Scrollbar */
+      ::-webkit-scrollbar {
+        width: 4px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 4px;
+      }
+
+      /* Responsive */
+      @media (max-width: 1024px) {
+        .right-panel {
+          width: 280px;
+        }
+      }
+      @media (max-width: 768px) {
+        .right-panel {
+          display: none;
+        }
+        .sidebar {
+          width: 52px;
+        }
+      }
+
+      .weather-icon-lg {
+        width: 64px;
+        height: 64px;
+      }
+      .weather-icon-sm {
+        width: 36px;
+        height: 36px;
+      }
+      .weather-icon-xs {
+        width: 28px;
+        height: 28px;
+      }
+
+      .favorite-city-card {
+        width: 100%;
+        border-radius: 14px;
+        padding: 14px;
+        /* background: linear-gradient(135deg, #60a5fa, #2563eb); */
+        background-color: rgba(169, 0, 157, 0.6);
+        color: white;
+        cursor: pointer;
+        position: relative;
+        transition: 0.2s;
+      }
+
+      .favorite-city-card:hover {
+        transform: translateY(-2px);
+      }
+
+      .remove-fav {
+        position: absolute;
+        top: 8px;
+        right: 10px;
+        cursor: pointer;
+        font-size: 18px;
+      }
+
+      .favorites-container {
+        max-height: 500px;
+        overflow-y: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-icon active" title="Dashboard">🏠</div>
+        <!-- <div class="sidebar-icon" title="Location">📍</div>
+        <div class="sidebar-icon" title="Charts">📊</div>
+        <div class="sidebar-icon" title="Trends">📈</div>
+        <div class="sidebar-icon" title="Calendar">📅</div> -->
+        <div style="flex: 1"></div>
+        <div class="sidebar-icon" id="darkToggle" title="Toggle Dark Mode">
+          🌙
+        </div>
+      </aside>
+
+      <!-- Main Panel -->
+      <main class="main-panel">
+        <!-- Header -->
+        <div class="flex items-start justify-between mb-6">
+          <div>
+            <div class="text-3xl font-bold text-gray-800" id="clockDisplay">
+              --:-- --
+            </div>
+            <div class="text-sm text-gray-500 mt-0.5" id="dateDisplay">
+              Loading date...
+            </div>
+            <div class="flex items-center gap-2 mt-3">
+              <span class="text-2xl">☀️</span>
+              <span
+                class="text-xl font-semibold text-blue-500"
+                id="greetingText"
+                >Good day!</span
+              >
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button
+              id="geoBtn"
+              class="flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-600 font-medium px-4 py-2 rounded-xl text-sm transition-all"
+            >
+              📍 My Location
+            </button>
+          </div>
+        </div>
+
+        <!-- Forecast Strip -->
+        <div id="forecastStrip" class="flex gap-3 mb-6">
+          <!-- Populated by JS -->
+          <div
+            class="skeleton w-full"
+            style="height: 120px; border-radius: 16px"
+          ></div>
+        </div>
+
+        <!-- Two column grid -->
+        <div class="grid grid-cols-2 gap-5">
+          <!-- AQI Card -->
+          <div class="section-card">
+            <div class="flex items-center justify-between mb-3">
+              <div class="font-semibold text-gray-700 text-sm">
+                Air Quality Index
+              </div>
+              <div class="flex items-center gap-1 text-xs text-gray-400">
+                <span>📍</span>
+                <span id="aqiLocation">—</span>
+              </div>
+            </div>
+            <div id="aqiContent">
+              <div class="skeleton" style="height: 80px"></div>
+            </div>
+          </div>
+
+          <!-- Sunrise / Sunset -->
+          <div class="section-card">
+            <div class="flex items-center justify-between mb-2">
+              <div class="font-semibold text-gray-700 text-sm">
+                Sunrise &amp; Sunset
+              </div>
+            </div>
+            <div id="sunriseSunsetContent">
+              <div class="skeleton" style="height: 80px"></div>
+            </div>
+          </div>
+
+          <!-- Monthly Rainfall / Temp Chart -->
+          <div class="section-card col-span-2">
+            <div class="flex items-center justify-between mb-3">
+              <div class="font-semibold text-gray-700 text-sm">
+                Temperature Trend
+              </div>
+              <div class="flex items-center gap-4 text-xs text-gray-500">
+                <span class="flex items-center gap-1"
+                  ><span
+                    class="inline-block w-3 h-3 rounded-full bg-blue-400"
+                  ></span>
+                  Max °C</span
+                >
+                <span class="flex items-center gap-1"
+                  ><span
+                    class="inline-block w-3 h-3 rounded-full bg-amber-400"
+                  ></span>
+                  Min °C</span
+                >
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="tempChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Right Panel -->
+      <aside class="right-panel">
+        <!-- Search -->
+        <div class="flex items-center gap-2 mb-5">
+          <div>
+            <!-- <span
+              class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"
+              >🔍</span
+            > -->
+            <input
+              id="searchInput"
+              class="pl-20"
+              placeholder="Search city..."
+            />
+          </div>
+          <button
+            class="w-9 h-9 bg-blue-50 rounded-xl flex items-center justify-center text-blue-500 hover:bg-blue-100 transition-all"
+          >
+            <span
+              class="text-gray-400 text-lg"
+              >🔍</span
+            >
+          </button>
+        </div>
+
+        <!-- Hero Weather Card -->
+        <div class="weather-hero" id="heroWeatherCard">
+          <div style="position: relative; z-index: 1">
+            <!-- <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center gap-1 text-sm font-semibold opacity-90">
+            <span>📍</span>
+            <span id="heroCity">Search a city</span>
+          </div>
+        </div> -->
+            <div class="flex items-center justify-between mb-1">
+              <div
+                class="flex items-center gap-1 text-sm font-semibold opacity-90"
+              >
+                <span>📍</span>
+                <span id="heroCity">Search a city</span>
+              </div>
+
+              <button
+                id="favoriteBtn"
+                class="text-2xl cursor-pointer hover:scale-110 transition"
+                title="Add to favourites"
+              >
+                🤍
+              </button>
+            </div>
+            <div class="text-xs opacity-70 mb-3" id="heroDate">—</div>
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-6xl font-bold" id="heroTemp">—°</div>
+                <div
+                  class="text-base font-medium mt-1 opacity-90"
+                  id="heroCondition"
+                >
+                  —
+                </div>
+                <div class="flex items-center gap-4 mt-3 text-sm opacity-80">
+                  <span>💨 Wind | <span id="heroWind">— km/h</span></span>
+                </div>
+                <div class="flex items-center gap-4 mt-1 text-sm opacity-80">
+                  <span>💧 Hum | <span id="heroHum">— %</span></span>
+                </div>
+              </div>
+              <img
+                id="heroIcon"
+                src=""
+                alt=""
+                class="weather-icon-lg"
+                style="
+                  display: none;
+                  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.2));
+                "
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Extra City Cards -->
+        <!-- <div id="extraCities">
+          <div class="city-card-pink">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="flex items-center gap-3 text-sm">
+                  <span>💨 Wind | 15 km/h</span>
+                </div>
+                <div class="flex items-center gap-3 text-sm mt-1">
+                  <span>💧 Hum | 28%</span>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs opacity-80">📍 Tokyo</div>
+                <div class="text-4xl font-bold mt-1">26°</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="city-card-orange mt-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="flex items-center gap-3 text-sm">
+                  <span>💨 Wind | 17 km/h</span>
+                </div>
+                <div class="flex items-center gap-3 text-sm mt-1">
+                  <span>💧 Hum | 25%</span>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs opacity-80">📍 NY</div>
+                <div class="text-4xl font-bold mt-1">31°</div>
+              </div>
+            </div>
+          </div>
+        </div> -->
+        <div class="mt-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-gray-700">Favourite Cities</h3>
+          </div>
+
+          <div id="favoriteCities" class="flex flex-col gap-3 overflow-y-auto">
+            <!-- JS will populate -->
+          </div>
+        </div>
+      </aside>
     </div>
 
-    <!-- current weather -->
-    <div id="currentWeather"></div>
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
 
-    <!-- Forecast -->
-    <div id="forecastContainer"></div>
-
-    <!-- chart -->
-    <canvas id="tempChart"></canvas>
-
-    <!-- toast -->
-    <div id="toastContainer" class="fixed bottom-5 right-5"></div>
-
-    <script src="config.js"></script>
     <script src="main.js"></script>
+    <script src="chart.js"></script>
   </body>
 </html>
