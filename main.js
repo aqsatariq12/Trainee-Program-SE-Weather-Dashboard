@@ -40,7 +40,7 @@ function updateClock() {
 updateClock();
 setInterval(updateClock, 30000);
 
-// ─── Toast ───────────────────────────────────────────────────────
+// ─── Toast ──────────────────────────────────────────────────────
 function showToast(message, type) {
   const toast = document.createElement("div");
   const colors = {
@@ -222,8 +222,6 @@ document.getElementById("favoriteBtn").addEventListener("click", () => {
   }
 });
 
-// ─── Chart ───────────────────────────────────────────────────────
-
 // ─── Render Forecast Strip ───────────────────────────────────────
 function renderForecastStrip(days) {
   const strip = document.getElementById("forecastStrip");
@@ -235,22 +233,16 @@ function renderForecastStrip(days) {
       const isToday = i === 0;
       return `
       <div class="forecast-card ${isToday ? "active" : ""}" >
-        <div class="fc-day text-xs font-semibold ${isToday ? "text-gray-800" : "text-gray-500"}">${dayNames[dt.getDay()]}</div>
+        <div class="fc-day text-xs font-semibold ${isToday ? "text-gray-800" : "text-gray-500"}">${dayNames[dt.getDay()]} </div>
+        <div class="fc-date"> <small>${day.date}</small></div>
         <img src="https:${day.day.condition.icon}" alt="icon" class="weather-icon-xs">
-        <div class="fc-temp text-base font-bold ${isToday ? "text-gray-800" : "text-gray-800"}">${day.day.avgtemp_c}°</div>
+        <div class="fc-temp text-base text-center font-bold ${isToday ? "text-gray-800" : "text-gray-800"}">${day.day.mintemp_c}° / ${day.day.maxtemp_c}°</div>
         <div class="fc-label text-xs ${isToday ? "text-gray-400 opacity-80" : "text-gray-400"}">${day.day.condition.text.split(" ")[0]}</div>
       </div>
     `;
     })
     .join("");
 }
-
-// function selectForecastDay(el) {
-//   document
-//     .querySelectorAll(".forecast-card")
-//     .forEach((c) => c.classList.remove("active"));
-//   el.classList.add("active");
-// }
 
 // ─── Render Current (Hero) ───────────────────────────────────────
 function renderCurrentWeather(data) {
@@ -335,7 +327,7 @@ function renderAQI(data) {
       <div class="aqi-pill rounded-lg py-5"
   style="background:${pillBg}">
         <span class="text-sm font-bold text-gray-700">${chanceRain}</span>
-        <span class="text-xs text-gray-400">Chance Rain</span>
+        <span class="text-xs text-gray-400 text-center">Chance Rain</span>
       </div>
     </div>
   `;
@@ -416,13 +408,53 @@ document.getElementById("geoBtn").addEventListener("click", () => {
 });
 
 // ─── Dark Mode ───────────────────────────────────────────────────
-document.getElementById("darkToggle").addEventListener("click", () => {
-  document.body.classList.toggle("dark");
-  const btn = document.getElementById("darkToggle");
-  btn.textContent = document.body.classList.contains("dark") ? "☀️" : "🌙";
+const darkToggle = document.getElementById("darkToggle");
+
+// Load saved theme
+function loadTheme() {
+  const theme = localStorage.getItem("theme");
+
+  if (theme === "dark") {
+    document.body.classList.add("dark");
+    darkToggle.textContent = "☀️";
+  } else {
+    document.body.classList.remove("dark");
+    darkToggle.textContent = "🌙";
+  }
+}
+
+// Toggle theme
+darkToggle.addEventListener("click", () => {
+  const isDark = document.body.classList.toggle("dark");
+
+  darkToggle.textContent = isDark ? "☀️" : "🌙";
+
+  localStorage.setItem("theme", isDark ? "dark" : "light");
 });
+
+// Initialize
+loadTheme();
 
 // ─── Default load ────────────────────────────────────────────────
 renderFavorites();
 
 getForecast("Karachi");
+
+
+const rightPanel = document.querySelector(".right-panel");
+const header = document.getElementById("dashboardHeader");
+const layout = document.getElementById("layout");
+const mainPanel = document.querySelector(".main-panel");
+
+function moveRightPanel() {
+  if (window.innerWidth <= 768) {
+    // place below header
+    header.insertAdjacentElement("afterend", rightPanel);
+  } else {
+    // restore original desktop position
+    layout.appendChild(rightPanel);
+  }
+}
+
+moveRightPanel();
+window.addEventListener("resize", moveRightPanel);
